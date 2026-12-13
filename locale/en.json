@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Compaction ratio",
+    "description": "Adjust when DSH automatically compacts long conversations. The saved ratio applies to new Sessions using the default Agent preset."
+  }
+}

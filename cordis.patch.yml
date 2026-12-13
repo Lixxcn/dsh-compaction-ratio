@@ -1,0 +1,8 @@
+# The control row for the automatic-compaction trigger ratio. The Host half
+# writes the chosen ratio into the default agent preset's `compaction-basic`
+# child entry; the browser half renders the slider on this bundle's page.
+- insert:
+    - id: compaction-ratio
+      name: 'dsh-compaction-ratio'
+      config:
+        thresholdRatio: 0.8

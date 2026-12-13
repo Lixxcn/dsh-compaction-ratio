@@ -1,0 +1,54 @@
+{
+  "name": "dsh-compaction-ratio",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Adjust the context-usage percentage at which DeepSeek Harness automatically compacts a conversation.",
+  "license": "MIT",
+  "author": "Lixx <i@lixx.cn>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lixxcn/dsh-compaction-ratio.git"
+  },
+  "homepage": "https://github.com/Lixxcn/dsh-compaction-ratio#readme",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "compaction",
+    "context"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "README.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.20.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  }
+}

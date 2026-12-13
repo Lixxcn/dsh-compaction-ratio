@@ -1,0 +1,227 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-compaction-ratio',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+
+    const NS = 'compactionRatio'
+    const PKG = 'dsh-compaction-ratio'
+    const ROW_ID = 'compaction-ratio'
+    const FIELD = 'thresholdRatio'
+    const DEFAULT_PERCENT = 80
+    const MIN_PERCENT = 20
+    const MAX_PERCENT = 95
+
+    const zh = {
+      title: '自动压缩触发比例',
+      desc: '上下文用量达到该比例时，DSH 会把较早的对话压缩成摘要，为后续内容腾出空间。',
+      effective: '当上下文用量达到 {percent}% 时自动压缩。',
+      earlier: '更早压缩',
+      later: '更晚压缩',
+      save: '保存',
+      saving: '保存中…',
+      saved: '已保存，新会话生效',
+      reset: '恢复默认',
+      loading: '正在读取配置…',
+      unavailable: '此配置当前不可用。',
+      readonly: '当前配置为只读。',
+      failed: '保存失败，请重试。',
+      conflict: '配置已被其他页面修改，请刷新后重试。',
+      note: '保存后对默认 Agent 预设的新会话生效；当前已开始的会话保留原有设置。',
+      warning: '比例过低会频繁触发压缩，可能增加模型调用次数。',
+      warningHigh: '高于 80% 时，实际触发点可能受当前模型的输出预留与 headroom 限制，调整可能不会带来额外变化。',
+      ariaSlider: '自动压缩触发比例',
+    }
+
+    const en = {
+      title: 'Automatic compaction threshold',
+      desc: 'When context usage reaches this percentage, DSH condenses older turns into a summary to make room for what follows.',
+      effective: 'Compacts automatically at {percent}% context usage.',
+      earlier: 'Compact earlier',
+      later: 'Compact later',
+      save: 'Save',
+      saving: 'Saving…',
+      saved: 'Saved for new Sessions',
+      reset: 'Restore default',
+      loading: 'Reading configuration…',
+      unavailable: 'This configuration is unavailable.',
+      readonly: 'This configuration is read-only.',
+      failed: 'Could not save. Try again.',
+      conflict: 'The configuration changed elsewhere. Reload and try again.',
+      note: 'Applies to new Sessions created with the default Agent preset. Sessions already running keep their current setting.',
+      warning: 'A low threshold compacts often and may increase model calls.',
+      warningHigh: 'Above 80%, the effective trigger may be capped by the model output reservation and headroom, so raising it further may change nothing.',
+      ariaSlider: 'Automatic compaction threshold',
+    }
+
+    let localeCtx
+    const EMPTY_SNAPSHOT = { status: 'loading', value: undefined, revision: undefined, writable: true }
+
+    /** Re-render on a locale change and return the namespace-bound translator. */
+    function useTranslate() {
+      const [, force] = React.useReducer((value) => value + 1, 0)
+      React.useEffect(() => localeCtx.locale.subscribe(force), [])
+      return localeCtx.locale.bind(NS)
+    }
+
+    /** Follow the shared config form's snapshot; a missing form stays on the loading snapshot. */
+    function useSnapshot(form) {
+      const subscribe = React.useCallback(
+        (listener) => form === undefined ? () => {} : form.subscribe(listener),
+        [form],
+      )
+      const getSnapshot = React.useCallback(
+        () => form === undefined ? EMPTY_SNAPSHOT : form.getSnapshot(),
+        [form],
+      )
+      return React.useSyncExternalStore(subscribe, getSnapshot)
+    }
+
+    const styles = `
+      .dsh-cr-card {
+        display: flex; flex-direction: column; gap: 12px;
+        padding: 16px; border: 1px solid var(--dsw-alias-border-l1);
+        border-radius: 12px; background: var(--dsw-alias-bg-layer-1);
+      }
+      .dsh-cr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .dsh-cr-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+      .dsh-cr-value {
+        font-size: 22px; font-weight: 650; line-height: 1;
+        color: var(--dsw-alias-brand-primary); font-variant-numeric: tabular-nums;
+      }
+      .dsh-cr-desc { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
+      .dsh-cr-effective { margin: 0; font-size: 13px; color: var(--dsw-alias-label-primary); }
+      .dsh-cr-range { width: 100%; height: 24px; margin: 0; accent-color: var(--dsw-alias-brand-primary); }
+      .dsh-cr-scale { display: flex; justify-content: space-between; margin-top: -6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+      .dsh-cr-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .dsh-cr-btn {
+        appearance: none; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px;
+        background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary);
+        font: inherit; font-size: 12px; line-height: 1; padding: 8px 12px; cursor: pointer;
+      }
+      .dsh-cr-btn:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); }
+      .dsh-cr-btn:disabled { cursor: default; opacity: .55; }
+      .dsh-cr-btn-primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: #fff; }
+      .dsh-cr-note { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+      .dsh-cr-warn { margin: 0; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-state-warn-primary); }
+      .dsh-cr-error { margin: 0; font-size: 12px; color: var(--dsw-alias-state-error-primary); }
+      .dsh-cr-ok { font-size: 12px; color: var(--dsw-alias-state-success-primary); }
+    `
+
+    function RatioSection(props) {
+      const { form } = props
+      const t = useTranslate()
+      const snapshot = useSnapshot(form)
+      const [draft, setDraft] = React.useState(null)
+      const [phase, setPhase] = React.useState('idle')
+
+      if (props.view !== 'page') return null
+      if (snapshot.status === 'loading') {
+        return h('p', { className: 'dsh-cr-note', style: { padding: '4px 0' } }, t('loading'))
+      }
+      if (snapshot.status !== 'ready') {
+        return h('p', { className: 'dsh-cr-note', style: { padding: '4px 0' } }, t('unavailable'))
+      }
+
+      const stored = typeof snapshot.value?.[FIELD] === 'number' ? snapshot.value[FIELD] : DEFAULT_PERCENT / 100
+      const storedPercent = Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, Math.round(stored * 100)))
+      const percent = draft ?? storedPercent
+      const writable = snapshot.writable !== false
+      const busy = phase === 'saving'
+      const disabled = !writable || busy
+
+      const write = async (nextPercent) => {
+        setPhase('saving')
+        try {
+          const accepted = await form.mutate(
+            [{ op: 'set', path: [FIELD], value: nextPercent / 100 }],
+            snapshot.revision,
+          )
+          if (accepted) {
+            setDraft(null)
+            setPhase('saved')
+          } else {
+            setPhase('error')
+          }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          setPhase(/revision|changed|conflict/i.test(message) ? 'conflict' : 'error')
+        }
+      }
+
+      const save = () => {
+        if (draft === null || draft === storedPercent) return
+        void write(percent)
+      }
+
+      return h('section', { className: 'dsh-cr-card', 'aria-labelledby': 'dsh-cr-title' },
+        h('style', null, styles),
+        h('div', { className: 'dsh-cr-head' },
+          h('h4', { id: 'dsh-cr-title', className: 'dsh-cr-title' }, t('title')),
+          h('span', { className: 'dsh-cr-value', 'aria-hidden': 'true' }, `${percent}%`),
+        ),
+        h('p', { className: 'dsh-cr-desc' }, t('desc')),
+        h('p', { className: 'dsh-cr-effective' }, t('effective', { percent: String(percent) })),
+        h('input', {
+          className: 'dsh-cr-range',
+          type: 'range',
+          min: String(MIN_PERCENT),
+          max: String(MAX_PERCENT),
+          step: '1',
+          value: String(percent),
+          disabled,
+          'aria-label': t('ariaSlider'),
+          'aria-valuetext': `${percent}%`,
+          onChange: (event) => {
+            setDraft(Number(event.target.value))
+            setPhase('idle')
+          },
+        }),
+        h('div', { className: 'dsh-cr-scale' },
+          h('span', null, t('earlier')),
+          h('span', null, t('later')),
+        ),
+        percent < 40 ? h('p', { className: 'dsh-cr-warn' }, t('warning')) : null,
+        percent > 80 ? h('p', { className: 'dsh-cr-warn' }, t('warningHigh')) : null,
+        h('div', { className: 'dsh-cr-row' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-cr-btn dsh-cr-btn-primary',
+            disabled: disabled || draft === null || draft === storedPercent,
+            onClick: save,
+          }, busy ? t('saving') : t('save')),
+          h('button', {
+            type: 'button',
+            className: 'dsh-cr-btn',
+            disabled,
+            onClick: () => { void write(DEFAULT_PERCENT) },
+          }, t('reset')),
+          phase === 'saved' ? h('span', { className: 'dsh-cr-ok', role: 'status' }, t('saved')) : null,
+        ),
+        phase === 'error' ? h('p', { className: 'dsh-cr-error', role: 'status' }, t('failed')) : null,
+        phase === 'conflict' ? h('p', { className: 'dsh-cr-error', role: 'status' }, t('conflict')) : null,
+        !writable ? h('p', { className: 'dsh-cr-note' }, t('readonly')) : null,
+        h('p', { className: 'dsh-cr-note' }, t('note')),
+      )
+    }
+
+    return {
+      inject: ['slots', 'locale', 'configForms'],
+      apply(ctx) {
+        localeCtx = ctx
+        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'compaction-ratio: dictionaries')
+        const form = ctx.configForms.get(ROW_ID)
+        const section = (props) => h(RatioSection, { view: props.view, form })
+        // The same card is the bundle's page section and the row's Configure page.
+        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+          name: 'plugins.bundle.config',
+          key: PKG,
+        }, section))
+        ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+          name: 'plugins.row.config',
+          key: `${PKG}#${ROW_ID}`,
+        }, section))
+      },
+    }
+  },
+})
