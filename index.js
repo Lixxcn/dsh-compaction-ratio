@@ -102,9 +102,13 @@ export function apply(ctx, config) {
       })
   }
 
-  // Loader emits this on the owning fiber when a volatile-only config edit is
-  // committed, including a write from the browser's Settings/config form.
-  ctx.on('loader/volatile-update', () => { setTimeout(() => sync(), 0) })
+  // `settings/document-updated` is emitted after settings.write awaits the
+  // config editor's HMR transaction, so the follow-up preset edit can open its
+  // own transaction. Reacting directly to `loader/volatile-update` would run
+  // that edit inside the active HMR transaction and fail as a nested write.
+  ctx.on('settings/document-updated', (ns) => {
+    if (ns === ROW_ID) setTimeout(() => sync(), 0)
+  })
   ctx.effect(() => {
     const timer = setTimeout(() => sync(true), 2500)
     return () => clearTimeout(timer)
