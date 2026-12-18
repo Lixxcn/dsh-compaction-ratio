@@ -102,15 +102,33 @@ export function apply(ctx, config) {
       })
   }
 
-  // `settings/document-updated` is emitted after settings.write awaits the
-  // config editor's HMR transaction, so the follow-up preset edit can open its
-  // own transaction. Reacting directly to `loader/volatile-update` would run
-  // that edit inside the active HMR transaction and fail as a nested write.
-  ctx.on('settings/document-updated', (ns) => {
-    if (ns === ROW_ID) setTimeout(() => sync(), 0)
-  })
+  /**
+   * Run the preset edit after any active HMR transaction. A settings save
+   * commits the volatile config inside HMR's exclusive operation, while
+   * configEditor.edit (rightly) refuses a nested transaction. HMR keeps its
+   * execution context in `hmr.executing`; running through that context's
+   * `run(undefined, ...)` queues our edit after the current one. When the
+   * field is unavailable, the ordinary timer still works at boot and from
+   * callers outside HMR.
+   */
+  const scheduleSync = (quiet) => {
+    const run = () => { setTimeout(() => sync(quiet), 0) }
+    const executing = ctx.get('hmr')?.executing
+    if (executing !== undefined
+      && typeof executing.getStore === 'function'
+      && typeof executing.run === 'function'
+      && executing.getStore() === true) {
+      executing.run(undefined, run)
+    } else {
+      run()
+    }
+  }
+
+  // Loader emits this on the owning fiber for every volatile-only config
+  // change, including a write from the browser's Settings/config form.
+  ctx.on('loader/volatile-update', () => { scheduleSync(false) })
   ctx.effect(() => {
-    const timer = setTimeout(() => sync(true), 2500)
+    const timer = setTimeout(() => scheduleSync(true), 2500)
     return () => clearTimeout(timer)
   }, `${ROW_ID}: startup reconcile`)
 }
