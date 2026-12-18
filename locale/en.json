@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Compaction ratio",
-    "description": "Adjust when DSH automatically compacts long conversations. The saved ratio applies to new Sessions using the default Agent preset."
+    "description": "Adjust when DSH automatically compacts long conversations from the Plugins page or below the composer. Recent-verbatim retention follows the trigger at the official 80%/16% ratio; the saved value applies to new Sessions using the default Agent preset."
   }
 }

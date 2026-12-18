@@ -2,92 +2,30 @@
  * Automatic-compaction ratio: a small control plugin whose page changes when
  * DSH starts condensing long conversations.
  *
- * The ratio itself lives in this plugin's volatile Config so the browser form
- * can save it without restarting anything. On every accepted save, this Host
- * half copies the value into the `compaction-basic` child entry of the default
- * agent preset, because the live compaction engine is composed inside that
- * preset rather than in the profile root. Existing Sessions keep the preset
- * revision they started with; new Sessions receive the new ratio.
+ * The trigger lives in this plugin's volatile Config so the browser form can
+ * save it without restarting anything. On every accepted save, this Host half
+ * copies the trigger into the `compaction-basic` child entry of the default
+ * agent preset, together with the linked recent-retention ratio
+ * (retainRatio = thresholdRatio * 0.2). Existing Sessions keep the preset
+ * revision they started with; new Sessions receive the new pair.
  */
 
 import z from '@deepseek-ai/schemastery'
+import {
+  COMPACTION_PLUGIN, DEFAULT_RATIO, MAX_RATIO, MIN_RATIO,
+  applyRatio, clampRatio, findCompaction, linkedRetainRatio, needsWrite,
+} from './ratio.js'
 
 /** Row id shared by the patch, the settings namespace, and the browser form. */
 const ROW_ID = 'compaction-ratio'
-/** Ship-owned compaction backend mounted by every shipped agent preset. */
-const COMPACTION_PLUGIN = '@deepseek-ai/dsh-compaction-basic'
 /** Declaration plugin that owns one agent preset. */
 const PRESET_PLUGIN = '@deepseek-ai/dsh-agent-preset'
-/** `thresholdRatio` default declared by compaction-basic. */
-const DEFAULT_RATIO = 0.8
-/** Inclusive bounds offered by the control; compaction-basic accepts any ratio below 1. */
-const MIN_RATIO = 0.2
-const MAX_RATIO = 0.95
 
 export const inject = ['configEditor']
 
 export const Config = z.object({
   thresholdRatio: z.number().min(MIN_RATIO).max(MAX_RATIO).default(DEFAULT_RATIO).volatile(),
 })
-
-/**
- * Find the compaction backend inside one preset plugin list, descending through
- * `cordis:group` rows, which keep their children in `config`.
- * @param {unknown} plugins - One preset's declared plugin list.
- * @returns {Record<string, unknown> | undefined} The compaction-basic row.
- */
-function findCompaction(plugins) {
-  if (!Array.isArray(plugins)) return undefined
-  for (const plugin of plugins) {
-    if (plugin === null || typeof plugin !== 'object') continue
-    if (plugin.name === COMPACTION_PLUGIN) return plugin
-    if (Array.isArray(plugin.config)) {
-      const nested = findCompaction(plugin.config)
-      if (nested !== undefined) return nested
-    }
-  }
-  return undefined
-}
-
-/**
- * Read the ratio already stored on one compaction-basic row.
- * @param {Record<string, unknown> | undefined} row - The compaction-basic row.
- * @returns {number | undefined} The declared ratio, if any.
- */
-function readRatio(row) {
-  const config = row?.config
-  if (config === null || typeof config !== 'object' || Array.isArray(config)) return undefined
-  return typeof config.thresholdRatio === 'number' ? config.thresholdRatio : undefined
-}
-
-/**
- * Skip a preset edit when its effective ratio already matches the requested one.
- * @param {Record<string, unknown> | undefined} row - The compaction-basic row.
- * @param {number} wanted - Requested ratio.
- * @returns {boolean} Whether the preset needs a write.
- */
-function needsWrite(row, wanted) {
-  const current = readRatio(row)
-  return (current ?? DEFAULT_RATIO) !== wanted
-}
-
-/**
- * Apply one ratio to the compaction-basic row, removing the field when the
- * shipped default is restored so the preset does not pin a redundant value.
- * @param {Record<string, unknown>} plugins - One preset's declared plugin list.
- * @param {number} wanted - Requested ratio.
- * @returns {boolean} Whether a compaction-basic row was found and updated.
- */
-function applyRatio(plugins, wanted) {
-  const row = findCompaction(plugins)
-  if (row === undefined) return false
-  const current = row.config
-  const config = current !== null && typeof current === 'object' && !Array.isArray(current) ? { ...current } : {}
-  if (wanted === DEFAULT_RATIO) delete config.thresholdRatio
-  else config.thresholdRatio = wanted
-  row.config = config
-  return true
-}
 
 /**
  * Copy one ratio into the preset declaration the default Agent resolves to.
@@ -122,7 +60,10 @@ async function publishRatio(ctx, wanted) {
     if (!changed) throw new Error(`preset ${presetId ?? 'standard'} no longer mounts ${COMPACTION_PLUGIN}`)
     return current
   })
-  ctx.logger?.info?.(`[${ROW_ID}] preset ${entry.options.config?.id ?? presetId ?? 'standard'} now compacts at ${wanted}`)
+  ctx.logger?.info?.(
+    `[${ROW_ID}] preset ${entry.options.config?.id ?? presetId ?? 'standard'} now compacts at ${wanted} `
+    + `with retainRatio ${linkedRetainRatio(wanted)}`,
+  )
 }
 
 /**
@@ -133,9 +74,7 @@ async function publishRatio(ctx, wanted) {
 function currentRatio(config) {
   const field = config.thresholdRatio
   const raw = field !== null && typeof field === 'object' && typeof field.get === 'function' ? field.get() : field
-  const value = Number(raw)
-  const bounded = Number.isFinite(value) ? Math.min(MAX_RATIO, Math.max(MIN_RATIO, value)) : DEFAULT_RATIO
-  return Math.round(bounded * 100) / 100
+  return clampRatio(raw)
 }
 
 /**
@@ -147,7 +86,6 @@ function currentRatio(config) {
  * @returns {void}
  */
 export function apply(ctx, config) {
-  const ownEntryId = ctx.fiber?.entry?.options?.id
   let tail = Promise.resolve()
 
   const sync = (quiet = false) => {
@@ -164,9 +102,9 @@ export function apply(ctx, config) {
       })
   }
 
-  ctx.on('settings/document-updated', (ns) => {
-    if (ownEntryId !== undefined && ns === ownEntryId) setTimeout(() => sync(), 0)
-  })
+  // Loader emits this on the owning fiber when a volatile-only config edit is
+  // committed, including a write from the browser's Settings/config form.
+  ctx.on('loader/volatile-update', () => { setTimeout(() => sync(), 0) })
   ctx.effect(() => {
     const timer = setTimeout(() => sync(true), 2500)
     return () => clearTimeout(timer)

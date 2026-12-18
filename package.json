@@ -1,8 +1,8 @@
 {
   "name": "dsh-compaction-ratio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "Adjust the context-usage percentage at which DeepSeek Harness automatically compacts a conversation.",
+  "description": "Adjust when DeepSeek Harness automatically compacts a conversation; recent-verbatim retention follows the trigger ratio.",
   "license": "MIT",
   "author": "Lixx <i@lixx.cn>",
   "repository": {
@@ -10,6 +10,9 @@
     "url": "git+https://github.com/Lixxcn/dsh-compaction-ratio.git"
   },
   "homepage": "https://github.com/Lixxcn/dsh-compaction-ratio#readme",
+  "scripts": {
+    "test": "node --test"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -28,6 +31,7 @@
   },
   "files": [
     "index.js",
+    "ratio.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
@@ -46,6 +50,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-primitives",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
