@@ -6,7 +6,7 @@
  * save it without restarting anything. On every accepted save, this Host half
  * copies the trigger into the `compaction-basic` child entry of the default
  * agent preset, together with the linked recent-retention ratio
- * (retainRatio = thresholdRatio * 0.2). Existing Sessions keep the preset
+ * (retainRatio = thresholdRatio * 16/90). Existing Sessions keep the preset
  * revision they started with; new Sessions receive the new pair.
  */
 

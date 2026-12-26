@@ -9,17 +9,17 @@ window.__ModuleLoader__.load({
     const PKG = 'dsh-compaction-ratio'
     const ROW_ID = 'compaction-ratio'
     const FIELD = 'thresholdRatio'
-    const DEFAULT_PERCENT = 80
+    const DEFAULT_PERCENT = 90
     const MIN_PERCENT = 20
     const MAX_PERCENT = 95
-    const RETAIN_FACTOR = 0.2
+    const RETAIN_FACTOR = 0.16 / 0.9
 
     const zh = {
       title: '自动压缩触发比例',
       desc: '当上下文用量达到该比例时，DSH 会把较早的对话压缩成摘要，为后续内容腾出空间。',
       effective: '当上下文用量达到 {percent}% 时自动压缩。',
       retain: '压缩时逐字保留最近约 {retain}% 的原文（按“窗口减去输出预留”计算），其余更早的对话由模型生成摘要。',
-      linked: '保留比例随触发比例联动：采用官方默认 80% 触发、16% 保留的 5:1 比例。',
+      linked: '保留比例随触发比例联动：采用官方默认 90% 触发、16% 保留的比例（16:90）。',
       earlier: '更早压缩',
       later: '更晚压缩',
       save: '保存',
@@ -33,7 +33,7 @@ window.__ModuleLoader__.load({
       conflict: '配置已被其他页面修改，请刷新后重试。',
       note: '保存后对默认 Agent 预设的新会话生效；当前已开始的会话保留原有设置。',
       warning: '比例过低会频繁触发压缩，可能增加模型调用次数。',
-      warningHigh: '高于约 80% 时，实际触发点可能受当前模型的输出预留与 headroom 限制，调整可能不会带来额外变化。',
+      warningHigh: '高于约 90% 时，实际触发点可能受当前模型的 headroom（默认 32,768 tokens）限制，调整可能不会带来额外变化。',
       ariaSlider: '自动压缩触发比例',
       dock: '压缩阈值 {percent}%',
       dockLoading: '压缩阈值',
@@ -47,7 +47,7 @@ window.__ModuleLoader__.load({
       desc: 'When context usage reaches this percentage, DSH condenses older turns into a summary to make room for what follows.',
       effective: 'Compacts automatically at {percent}% context usage.',
       retain: 'At compaction, about the newest {retain}% of the message budget (context window minus the output reservation) is kept verbatim; older turns become a model-written summary.',
-      linked: 'Retention follows the trigger at the same 5:1 ratio as the official 80% / 16% defaults.',
+      linked: 'Retention follows the trigger at the official 16:90 relation (90% trigger / 16% retention).',
       earlier: 'Compact earlier',
       later: 'Compact later',
       save: 'Save',
@@ -61,7 +61,7 @@ window.__ModuleLoader__.load({
       conflict: 'The configuration changed elsewhere. Reload and try again.',
       note: 'Applies to new Sessions created with the default Agent preset. Sessions already running keep their current setting.',
       warning: 'A low threshold compacts often and may increase model calls.',
-      warningHigh: 'Above about 80%, the effective trigger may be capped by the model output reservation and headroom, so raising it further may change nothing.',
+      warningHigh: 'Above about 90%, the effective trigger may be capped by the model headroom (32,768 tokens by default), so raising it further may change nothing.',
       ariaSlider: 'Automatic compaction threshold',
       dock: 'Compact at {percent}%',
       dockLoading: 'Compaction threshold',

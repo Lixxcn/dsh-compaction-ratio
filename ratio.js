@@ -3,15 +3,15 @@
  *
  * The plugin exposes one control, thresholdRatio. The official compaction
  * backend resolves threshold and retention independently; this plugin keeps
- * the shipped defaults' 5:1 relation (80% trigger, 16% recent retention)
+ * the DSH 0.4 shipped defaults' relation (90% trigger, 16% recent retention)
  * whenever the user chooses a different trigger.
  */
 
 /** `thresholdRatio` default declared by compaction-basic. */
-export const DEFAULT_RATIO = 0.8
+export const DEFAULT_RATIO = 0.9
 /** `retainRatio` default declared by compaction-basic. */
 export const DEFAULT_RETAIN_RATIO = 0.16
-/** Official defaults relate recent verbatim retention to the trigger by 1:5. */
+/** Official defaults relate recent verbatim retention to the trigger by 16:90. */
 export const RETAIN_FACTOR = DEFAULT_RETAIN_RATIO / DEFAULT_RATIO
 /** Inclusive bounds offered by the control; compaction-basic accepts any ratio below 1. */
 export const MIN_RATIO = 0.2
@@ -22,7 +22,7 @@ export const COMPACTION_PLUGIN = '@deepseek-ai/dsh-compaction-basic'
 /**
  * Retention ratio paired with one trigger ratio, rounded to four decimal places.
  * @param {number} thresholdRatio - Trigger ratio in [0.2, 0.95].
- * @returns {number} Retention ratio equal to one fifth of the trigger ratio.
+ * @returns {number} Retention ratio equal to the trigger ratio times 16/90.
  */
 export function linkedRetainRatio(thresholdRatio) {
   return Math.round(thresholdRatio * RETAIN_FACTOR * 10000) / 10000
@@ -98,8 +98,8 @@ export function needsWrite(row, wanted) {
 
 /**
  * Apply one threshold to the compaction-basic row, linking retention to it.
- * At the 80% default both managed fields are removed, leaving the official
- * defaults (80% / 16%) in place.
+ * At the 90% default both managed fields are removed, leaving the official
+ * DSH 0.4 defaults (90% / 16%) in place.
  * @param {unknown} plugins - One preset's declared plugin list.
  * @param {number} wanted - Requested threshold ratio.
  * @returns {boolean} Whether a compaction-basic row was found and updated.

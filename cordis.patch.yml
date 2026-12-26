@@ -5,4 +5,4 @@
     - id: compaction-ratio
       name: 'dsh-compaction-ratio'
       config:
-        thresholdRatio: 0.8
+        thresholdRatio: 0.9

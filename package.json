@@ -1,6 +1,6 @@
 {
   "name": "dsh-compaction-ratio",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "Adjust when DeepSeek Harness automatically compacts a conversation; recent-verbatim retention follows the trigger ratio.",
   "license": "MIT",
@@ -21,7 +21,7 @@
     "context"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.2"
   },
   "exports": {
     ".": "./index.js",
@@ -36,6 +36,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "icon.svg"
   ],
